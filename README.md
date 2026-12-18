@@ -2,7 +2,9 @@
 
 给幼儿园小朋友玩的接水管小游戏：把直管、弯管、三通管拖到格子里，点一点转方向，把水龙头的水接到花洒，帮小鳄鱼洗个澡。
 
-**在线玩：** https://sdai12.github.io/smallpipegame/
+**在线玩：** https://sdai12.github.io/smallpipegame-v2/
+
+（这是持续更新的新版。旧版固定在 https://sdai12.github.io/smallpipegame/ ，不再改动。）
 
 电脑、平板、手机、教室白板都能玩，不用安装，也不用联网（下载 `index.html` 后双击打开即可）。
 
