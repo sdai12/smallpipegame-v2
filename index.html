@@ -92,9 +92,12 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .star-total{display:flex;align-items:center;gap:3px;background:var(--tile);border-radius:999px;padding:2px 12px 2px 5px;font-weight:900;color:var(--muted);font-size:15px}
 .star-total svg{width:26px;height:26px}
 .star-total b{font-size:24px;line-height:1.1;color:var(--accent);display:inline-block;min-width:.7em;text-align:center}
-.shelf{display:flex;flex-wrap:wrap;gap:3px;align-items:center;min-height:26px}
-.shelf svg{width:25px;height:25px;flex:none}
-.shelf .ph{opacity:.28;filter:grayscale(1)}
+.shelf{display:flex;flex-wrap:wrap;gap:2px;align-items:center;min-height:34px}
+.shelf svg{width:34px;height:34px;flex:none}
+.shelf .ph{opacity:.35;filter:grayscale(1)}
+.shelf.big{gap:6px;min-height:50px} /* 星星不多时（第一关 3 次操作）画大一点，一眼看出得了几颗 */
+.shelf.big svg{width:50px;height:50px}
+.starcard[hidden]{display:none}
 .shelf .more{font-weight:900;font-size:15px;color:var(--muted);background:var(--tile);border-radius:999px;padding:0 8px;margin-left:2px}
 .shelf .land{animation:starland .55s ease-out both}
 .shelf .wait{visibility:hidden}
@@ -277,6 +280,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
   .play,.play.wide{grid-template-columns:minmax(0,1fr)}
   #board{max-height:53vh;max-height:53dvh}
   .rail{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:stretch}
+  .rail.solo{grid-template-columns:minmax(0,1fr)}
   .starcard{min-height:0}
   .legend{display:none}
   .tray,.tray.n3{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
@@ -284,6 +288,15 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
   .tray.n5 .tray-item{display:grid;grid-template-columns:auto auto;column-gap:4px;align-items:center;justify-content:center;text-align:left;padding:5px 2px}
   .tray.n5 .tray-item svg{grid-row:1/3;width:36px;height:36px}
   .play.wide .side{gap:10px}
+}
+/* 平板竖屏、没有星星卡片的关卡：托盘占满整行，水管按钮平均铺开，图标在左、字在右 */
+@media (orientation:portrait) and (min-width:561px) and (max-width:1100px),(min-width:561px) and (max-width:860px){
+  .rail.solo .tray{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rail.solo .tray.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .rail.solo .tray.n5{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .rail.solo .tray-item{display:grid;grid-template-columns:auto auto;column-gap:10px;align-items:center;justify-content:center;text-align:left;padding:6px 4px}
+  .rail.solo .tray-item svg{grid-row:1/3;width:50px;height:50px}
+  .rail.solo .tray.n5 .tray-item svg{width:40px;height:40px}
 }
 @media (max-width:560px){
   .app{gap:8px;padding-top:10px}
@@ -373,10 +386,11 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 const LEVELS = /*LEVELS*/[
   {
     name: '拐个弯', rows: 4, cols: 4,
+    stars: 3, // 只有第一关有星星卡片和接通记录：孩子自主操作 3 次，卡片上先摆 3 个星星空位
     source: { r: 1, c: 0, side: 3 },
     sinks: [{ r: 3, c: 3, side: 2, croc: 0 }],
     rocks: [],
-    fixed: [{ r: 1, c: 2, type: 'L', rot: 0 }],
+    fixed: [],
     pieces: ['I', 'L'],
     solution: [
       { r: 1, c: 0, type: 'I', rot: 1 }, { r: 1, c: 1, type: 'I', rot: 1 }, { r: 1, c: 2, type: 'L', rot: 2 },
@@ -389,10 +403,10 @@ const LEVELS = /*LEVELS*/[
       lines: [
         ['IL', '把托盘里的直管、弯管拖到格子里'],
         ['tap', '点一下格子里的水管，它会转个身'],
-        ['Lf', '带螺丝的弯管钉住了：拖不走、能转，水一定要经过它'],
-        ['drop', '接通了，水就会自己流过去']
+        ['drop', '接通了，水就会自己流过去'],
+        ['star', '每接通一次得一颗星；点“重来”换一种接法再试试']
       ],
-      teacher: '4×4 共 16 格。进水口在左边框第 2 行外侧，出水口在下边框靠右外侧。固定弯管在第 2 行第 3 列，正好卡在“直线走不通、必须拐弯”的口子上：孩子要看清它两个口朝哪边，原地转成“左边进水、下边出水”才能接上（开局时它朝上、朝右，需要点两下）。托盘里的水管不限量。水路必须经过这根带螺丝的弯管才会放水：孩子如果从下面绕开它接到出水口，水不会流，这根弯管会抖一抖提醒。'
+      teacher: '4×4 共 16 格。进水口在左边框第 2 行外侧，出水口在下边框靠右外侧。托盘里的直管、弯管不限量，棋盘上没有钉住的水管，孩子可以自由尝试不同的接法。建议：先师幼一起接一次，弄清接水管的方法；再给孩子 2～3 分钟自己在平板上尝试更多路线（接通后点“重来”就能换一种接法）。每接通一次得一颗星，星星卡片上的 3 个空位正好对应 3 次自主操作，多接通的也会接着记下来。结束后老师点开下面的记录看大图点评：① 进水口和出水口有没有连好；② 水管是不是一根一根接好了、管口都对齐了。'
     }
   },
   {
@@ -475,7 +489,7 @@ const LEVELS = /*LEVELS*/[
         ['Tflow', '用直管、弯管接水路，用三通管把水分成两路'],
         ['croc2', '两只小鳄鱼都洗上澡，才算接通']
       ],
-      teacher: '8×8 共 64 格。水龙头在左边框第 1 行外侧，两个花洒在下边框靠右外侧（第 6 列和第 8 列下面）。这一关没有固定答案，由孩子自己设计水路图：工具箱里有直管、弯管、三通管、障碍物（石头）和残留管（带螺丝的弯管），都不限量。孩子先决定在哪里放石头、放几根残留管，再用水管把水接过去，中途用三通管把水分成两路，两只小鳄鱼都洗上澡才算接通。规则：障碍物和残留管一放下就钉住了，都拖不走、也拿不掉：石头上不能放水管；残留管只能点着转，水路必须经过每一根残留管才会放水（绕开时没用上的残留管会抖一抖提醒）。可以先让孩子说说：三通管放在哪里，水才能同时流到两只小鳄鱼那里？这一关没有“提示”按钮；“重来”会清空整张棋盘（包括石头和残留管），石头或残留管放错了就点它重新设计。玩法建议：两人一组，一个孩子放石头和残留管“出题”，另一个孩子接水管。每次接通的设计都会记在右边的星星记录里，点开能看大图，适合集体分享、评一评谁的水路最巧妙。'
+      teacher: '8×8 共 64 格。水龙头在左边框第 1 行外侧，两个花洒在下边框靠右外侧（第 6 列和第 8 列下面）。这一关没有固定答案，由孩子自己设计水路图：工具箱里有直管、弯管、三通管、障碍物（石头）和残留管（带螺丝的弯管），都不限量。孩子先决定在哪里放石头、放几根残留管，再用水管把水接过去，中途用三通管把水分成两路，两只小鳄鱼都洗上澡才算接通。规则：障碍物和残留管一放下就钉住了，都拖不走、也拿不掉：石头上不能放水管；残留管只能点着转，水路必须经过每一根残留管才会放水（绕开时没用上的残留管会抖一抖提醒）。可以先让孩子说说：三通管放在哪里，水才能同时流到两只小鳄鱼那里？这一关没有“提示”按钮；“重来”会清空整张棋盘（包括石头和残留管），石头或残留管放错了就点它重新设计。玩法建议：两人一组，一个孩子放石头和残留管“出题”，另一个孩子接水管。'
     }
   }
 ]/*END_LEVELS*/;
@@ -518,7 +532,13 @@ const badgeArt = () => `<g transform="translate(90 10)"><circle r="9.5" fill="#f
 const partArt = t => (t === 'R' ? rockArt() : t === 'F' ? pieceArt('L', true) + badgeArt() : pieceArt(t, false));
 const rockArt = () => `<ellipse cx="50" cy="82" rx="34" ry="7" fill="rgba(0,0,0,.12)"/><path d="M16 72C12 50 28 26 52 26C74 25 90 44 86 66C84 80 68 86 50 85C30 86 18 82 16 72Z" fill="#B4B2C2" stroke="#6F6C82" stroke-width="4" stroke-linejoin="round"/><path d="M30 46C34 38 42 34 50 34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".65"/><path d="M62 56l8 7M66 49l-5 11" stroke="#8A879C" stroke-width="3" stroke-linecap="round"/><circle cx="27" cy="70" r="6" fill="#8FD16A"/><circle cx="35" cy="73" r="5" fill="#7FC05A"/><circle cx="21" cy="75" r="4" fill="#7FC05A"/>`;
 const turnArrow = (col) => `<g class="spinarrow"><path d="M26 -15A30 30 0 1 1 10.3 -28.2" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M26 -15A30 30 0 1 1 10.3 -28.2" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round"/><path d="M5 -17L14 -41L27 -22Z" fill="${col}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></g>`;
-const starSvg = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6L61 38H95L67 58L78 92L50 71L22 92L33 58L5 38H39Z" fill="#FFC93C" stroke="#E59A00" stroke-width="6" stroke-linejoin="round"/></svg>`;
+// 圆滚滚的卡通星星：粗圆角描边让五个角变圆，再加高光、小脸蛋和腮红（不用渐变和 id，到处重复用也不会出错）
+const STAR_D = (() => {
+  const p = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, R = i % 2 ? 21 : 39; p.push(`${(50 + R * Math.cos(a)).toFixed(1)} ${(55 + R * Math.sin(a)).toFixed(1)}`); }
+  return 'M' + p.join('L') + 'Z';
+})();
+const starSvg = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${STAR_D}" fill="#F29A00" stroke="#F29A00" stroke-width="17" stroke-linejoin="round"/><path d="${STAR_D}" fill="#FFD23F" stroke="#FFD23F" stroke-width="8" stroke-linejoin="round"/><path d="${STAR_D}" fill="#FFE57A" stroke="#FFE57A" stroke-width="2" stroke-linejoin="round" transform="translate(50 52) scale(.62) translate(-50 -55)"/><ellipse cx="33" cy="37" rx="8.5" ry="4.5" transform="rotate(-38 33 37)" fill="#fff" opacity=".9"/><circle cx="45" cy="27" r="2.8" fill="#fff" opacity=".9"/><circle cx="42" cy="56" r="4" fill="#6B3A00"/><circle cx="58" cy="56" r="4" fill="#6B3A00"/><circle cx="43.3" cy="54.6" r="1.3" fill="#fff"/><circle cx="59.3" cy="54.6" r="1.3" fill="#fff"/><path d="M45 63.5Q50 68.5 55 63.5" fill="none" stroke="#6B3A00" stroke-width="3.2" stroke-linecap="round"/><ellipse cx="35" cy="63" rx="4.6" ry="3" fill="#FF7F9B" opacity=".6"/><ellipse cx="65" cy="63" rx="4.6" ry="3" fill="#FF7F9B" opacity=".6"/></svg>`;
 
 const CROCS = [
   { g: '#7DCB4F', gd: '#3E8A25', tub: '#FFB5C8', tubd: '#D9577A', bow: false },
@@ -588,6 +608,7 @@ function icon(n) {
     case 'Lf': return sv(pieceArt('L', true) + badgeArt());
     case 'rock': return sv(rockArt());
     case 'tap': return sv(`<g transform="translate(50 54)">${turnArrow('#FF8A1F')}</g>`);
+    case 'star': return starSvg;
     case 'drop': return sv('<path d="M50 10C50 10 20 46 20 64a30 30 0 0 0 60 0C80 46 50 10 50 10Z" fill="#2F8DFF" stroke="#0E63B8" stroke-width="5"/><path d="M36 62a14 14 0 0 0 10 16" fill="none" stroke="#CFE8FF" stroke-width="6" stroke-linecap="round"/>');
     case 'Tflow': return sv(`<g transform="rotate(180 50 50)">${pieceArt('T', false)}</g><g stroke="#2F8DFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M50 -34V-8M40 -18L50 -8L60 -18"/><path d="M-6 50H-34M-24 40L-34 50L-24 60"/><path d="M106 50H134M124 40L134 50L124 60"/></g>`, '-42 -42 184 150', 'wide');
     case 'croc2': return sv(`<g transform="translate(46 18) scale(.42)">${crocArt(CROCS[0])}</g><g transform="translate(122 18) scale(.42)">${crocArt(CROCS[1])}</g>`, '0 0 168 82', 'wide');
@@ -631,6 +652,8 @@ function loadLevel(i, restore) {
   $('#hintBtn').hidden = !!L.design; // 设计关没有固定答案，不显示“提示”
   $('.actions').classList.toggle('one', !!L.design);
   $('.play').classList.toggle('wide', L.pieces.length >= 5);
+  $('.starcard').hidden = !L.stars; // 第二～四关孩子一次性操作，不需要星星卡片和记录
+  $('.rail').classList.toggle('solo', !L.stars);
 }
 
 // 棋盘底板、水龙头、花洒和小鳄鱼：游戏棋盘和“查看记录”的大图共用
@@ -1054,7 +1077,7 @@ async function runWater() {
       SFX.win(); confetti();
       done[S.lv] = 1; store.set('done', done);
       renderTabs(); // 下一关的按钮会轻轻跳动，提醒可以去下一关
-      addStar(F);
+      if (L.stars) addStar(F); // 只有第一关记星星和接通记录
     }
     S.busy = false; busyUI(false);
   } else {
@@ -1128,19 +1151,22 @@ function thumbSvg(lv, rec) {
 const miniIcon = t => `<svg viewBox="-6 -6 112 112" aria-hidden="true">${partArt(t)}</svg>`;
 // mode：'pending' = 星星还在飞（数字和新记录先不出现）；'landed' = 刚落进卡片
 function renderStars(mode) {
+  if (!L.stars) return;
   const recs = recsOf(S.lv), n = recs.length, pending = mode === 'pending', landed = mode === 'landed';
   const shown = pending ? n - 1 : n;
   $('#starTitle').textContent = `第${S.lv + 1}关的星星`;
   $('#starTotal').innerHTML = `${starSvg}<b>${shown}</b>颗`;
   const show = Math.min(n, SHELF_MAX);
   let shelf = '';
-  if (!n) shelf = Array.from({ length: 5 }, () => starSvg.replace('<svg', '<svg class="ph"')).join('');
-  else for (let i = 0; i < show; i++) {
+  for (let i = 0; i < show; i++) {
     const last = i === show - 1 && n <= SHELF_MAX;
     shelf += starSvg.replace('<svg', `<svg${last && pending ? ' class="wait" id="newStar"' : last && landed ? ' class="land"' : ''}`);
   }
+  // 还没得到的星星先摆成灰色空位（第一关 3 个），得到一颗就亮一颗
+  for (let i = show; i < L.stars; i++) shelf += starSvg.replace('<svg', '<svg class="ph"');
   if (n > SHELF_MAX) shelf += `<span class="more">+${shown - SHELF_MAX}</span>`;
   $('#shelf').innerHTML = shelf;
+  $('#shelf').classList.toggle('big', Math.max(n, L.stars) <= 5);
   const list = pending ? recs.slice(0, -1) : recs;
   $('#records').innerHTML = list.length ? list.map((rec, i) => ({ rec, i })).reverse().map(({ rec, i }) => {
     const parts = PARTS.filter(t => rec.n && rec.n[t]).map(t => `<span title="${NAMES[t]}">${miniIcon(t)}×${rec.n[t]}</span>`).join('');
@@ -1252,8 +1278,8 @@ function showIntro() {
   openModal(`<div class="intro-head"><h2>${it.title}</h2></div>
     <ul class="steps">${it.lines.map(([ic, tx]) => `<li><span class="ic">${icon(ic)}</span><span>${tx}</span></li>`).join('')}</ul>
     <details class="teacher"><summary>给老师的说明</summary><p>${it.teacher}</p>
-      <p>右边“星星”卡片：水路每新接通一次得一颗星，下面记着每次接通的时间、缩略图和用了几根水管，点一条记录可以看大图；星星存在这台设备上，刷新也不会丢。</p>
-      <div class="clr"><button class="btn resetb" data-act="clr1">清空第${S.lv + 1}关的星星</button><button class="btn resetb" data-act="clrall">清空全部关卡的星星</button></div></details>
+      ${L.stars ? `<p>右边“星星”卡片：水路每新接通一次得一颗星，下面记着每次接通的时间、缩略图和用了几根水管，点一条记录可以看大图；星星存在这台设备上，刷新也不会丢。</p>
+      <div class="clr"><button class="btn resetb" data-act="clr1">清空星星和记录</button><button class="btn resetb" data-act="clrall">所有关卡都清空</button></div>` : ''}</details>
     <button class="btn go big" data-act="start">知道了</button>`);
 }
 // 过关撒彩纸（不弹窗）：彩纸从屏幕顶上飘下来，落完自己消失
