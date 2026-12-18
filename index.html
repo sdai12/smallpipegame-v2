@@ -176,6 +176,8 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .tray-item .new{position:absolute;top:-10px;left:-6px;background:#FF4D6D;color:#fff;font-style:normal;font-weight:900;border-radius:10px;padding:0 8px;font-size:15px;transform:rotate(-10deg)}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .actions.one{grid-template-columns:1fr}
+.tray-item.off{opacity:.4;filter:grayscale(.85);cursor:not-allowed}
+.tray-item.shake{animation:shake .4s}
 .actions [hidden]{display:none}
 .btn{border:0;border-radius:18px;min-height:54px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:900;font-size:19px;box-shadow:0 5px 0 var(--bsh,var(--shIn));transition:transform .08s,box-shadow .08s}
 .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--bsh,var(--shIn))}
@@ -183,6 +185,8 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .btn[disabled]{opacity:.5;cursor:default}
 .go{--bsh:#1168BD;background:var(--go);color:#fff;font-size:26px;min-height:76px;grid-column:1/-1}
 .hintb{--bsh:#D9A11E;background:var(--sun);color:#4A3300}
+.okb{--bsh:#23874F;background:#36B36A;color:#fff}
+.okb.nudge{animation:okpulse 1.2s ease-in-out infinite}
 .resetb{background:var(--tile);color:var(--ink)}
 .legend{display:grid;gap:6px;font-size:14px;color:var(--muted);font-weight:700}
 .legend div{display:flex;align-items:center;gap:8px}
@@ -254,6 +258,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .hintg{animation:blink 1s ease-in-out infinite}
 .spinarrow{transform-box:fill-box;transform-origin:center;animation:turnhint 1.2s ease-in-out infinite}
 
+@keyframes okpulse{0%,100%{transform:none;box-shadow:0 5px 0 #23874F,0 0 0 0 rgba(54,179,106,0)}50%{transform:translateY(-3px) scale(1.04);box-shadow:0 8px 0 #23874F,0 0 0 7px rgba(54,179,106,.35)}}
 @keyframes hop{0%,100%{transform:none}40%{transform:translateY(-8px) scale(1.05)}70%{transform:translateY(1px)}}
 @keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
 @keyframes pop{0%{transform:scale(.75)}70%{transform:scale(1.06)}100%{transform:scale(1)}}
@@ -360,6 +365,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
       <h3>水管托盘</h3>
       <div class="tray" id="tray"></div>
       <div class="actions">
+        <button class="btn okb" id="okBtn" hidden></button>
         <button class="btn hintb" id="hintBtn"></button>
         <button class="btn resetb" id="resetBtn"></button>
       </div>
@@ -387,14 +393,15 @@ const LEVELS = /*LEVELS*/[
   {
     name: '拐个弯', rows: 4, cols: 4,
     stars: 3, // 只有第一关有星星卡片和接通记录：孩子自主操作 3 次，卡片上先摆 3 个星星空位
-    source: { r: 1, c: 0, side: 3 },
+    source: { r: 0, c: 0, side: 3 },
     sinks: [{ r: 3, c: 3, side: 2, croc: 0 }],
     rocks: [],
     fixed: [],
     pieces: ['I', 'L'],
+    // 参考路线（“提示”按它引导）：沿第 1 行往右，到头拐一个弯，再一路往下
     solution: [
-      { r: 1, c: 0, type: 'I', rot: 1 }, { r: 1, c: 1, type: 'I', rot: 1 }, { r: 1, c: 2, type: 'L', rot: 2 },
-      { r: 2, c: 2, type: 'I', rot: 0 }, { r: 3, c: 2, type: 'L', rot: 0 }, { r: 3, c: 3, type: 'L', rot: 2 }
+      { r: 0, c: 0, type: 'I', rot: 1 }, { r: 0, c: 1, type: 'I', rot: 1 }, { r: 0, c: 2, type: 'I', rot: 1 }, { r: 0, c: 3, type: 'L', rot: 2 },
+      { r: 1, c: 3, type: 'I', rot: 0 }, { r: 2, c: 3, type: 'I', rot: 0 }, { r: 3, c: 3, type: 'I', rot: 0 }
     ],
     goal: '把水从水龙头送到花洒，帮小鳄鱼洗个澡！',
     win: '太棒啦！小鳄鱼洗得香喷喷！',
@@ -406,7 +413,7 @@ const LEVELS = /*LEVELS*/[
         ['drop', '接通了，水就会自己流过去'],
         ['star', '每接通一次得一颗星；点“重来”换一种接法再试试']
       ],
-      teacher: '4×4 共 16 格。进水口在左边框第 2 行外侧，出水口在下边框靠右外侧。托盘里的直管、弯管不限量，棋盘上没有钉住的水管，孩子可以自由尝试不同的接法。建议：先师幼一起接一次，弄清接水管的方法；再给孩子 2～3 分钟自己在平板上尝试更多路线（接通后点“重来”就能换一种接法）。每接通一次得一颗星，星星卡片上的 3 个空位正好对应 3 次自主操作，多接通的也会接着记下来。结束后老师点开下面的记录看大图点评：① 进水口和出水口有没有连好；② 水管是不是一根一根接好了、管口都对齐了。'
+      teacher: '4×4 共 16 格。进水口在左边框第 1 行外侧，出水口在下边框靠右外侧。托盘里的直管、弯管不限量，棋盘上没有钉住的水管，孩子可以自由尝试不同的接法。建议：先师幼一起接一次，弄清接水管的方法；再给孩子 2～3 分钟自己在平板上尝试更多路线（接通后点“重来”就能换一种接法）。每接通一次得一颗星，星星卡片上的 3 个空位正好对应 3 次自主操作，多接通的也会接着记下来。结束后老师点开下面的记录看大图点评：① 进水口和出水口有没有连好；② 水管是不是一根一根接好了、管口都对齐了。'
     }
   },
   {
@@ -436,14 +443,14 @@ const LEVELS = /*LEVELS*/[
   },
   {
     name: '三通管', rows: 6, cols: 6,
-    source: { r: 1, c: 0, side: 3 },
+    source: { r: 0, c: 0, side: 3 },
     sinks: [{ r: 5, c: 1, side: 2, croc: 0 }, { r: 5, c: 4, side: 2, croc: 1 }],
     rocks: [[1, 3], [2, 1], [2, 4], [4, 3]],
     fixed: [{ r: 1, c: 2, type: 'L', rot: 1 }, { r: 3, c: 4, type: 'L', rot: 0 }],
     pieces: ['I', 'L', 'T'],
     newPiece: 'T',
     solution: [
-      { r: 1, c: 0, type: 'I', rot: 1 }, { r: 1, c: 1, type: 'I', rot: 1 }, { r: 1, c: 2, type: 'L', rot: 2 },
+      { r: 0, c: 0, type: 'I', rot: 1 }, { r: 0, c: 1, type: 'L', rot: 2 }, { r: 1, c: 1, type: 'L', rot: 0 }, { r: 1, c: 2, type: 'L', rot: 2 },
       { r: 2, c: 2, type: 'I', rot: 0 }, { r: 3, c: 2, type: 'T', rot: 2 },
       { r: 3, c: 1, type: 'L', rot: 1 }, { r: 4, c: 1, type: 'I', rot: 0 }, { r: 5, c: 1, type: 'I', rot: 0 },
       { r: 3, c: 3, type: 'I', rot: 1 }, { r: 3, c: 4, type: 'L', rot: 2 }, { r: 4, c: 4, type: 'I', rot: 0 }, { r: 5, c: 4, type: 'I', rot: 0 }
@@ -458,7 +465,7 @@ const LEVELS = /*LEVELS*/[
         ['Lf', '两根钉住的弯管都要用上，转对方向水才会流'],
         ['tap', '想一想：三通管哪个口要朝上去接水？']
       ],
-      teacher: '新朋友“三通管”：建议老师先集中出示，让孩子数一数它有几个口，再说一说水从哪个口进、从哪两个口出。6×6 共 36 格，水龙头在左边框第 2 行外侧，两只小鳄鱼在下边框第 2 列和第 5 列外侧；棋盘里有 4 块石头。参考路线：水从左边流进来，在第 2 行第 3 列的固定弯管处往下拐（开局它朝右、朝下，点一下转成朝左、朝下），流到第 4 行第 3 列用三通管分成左右两路；左路拐下去找左边的小鳄鱼，右路到第 4 行第 5 列的固定弯管往下拐（开局它朝上、朝右，点两下转成朝左、朝下）去找右边的小鳄鱼。三通管拖进来时是 ┬ 形，要点两下转成 ┴ 形（上面进水、左右出水）。托盘里的直管、弯管、三通管都不限量。水路必须经过两根固定弯管才会放水；没用上的弯管会抖一抖提醒。'
+      teacher: '新朋友“三通管”：建议老师先集中出示，让孩子数一数它有几个口，再说一说水从哪个口进、从哪两个口出。6×6 共 36 格，水龙头在左边框第 1 行外侧，两只小鳄鱼在下边框第 2 列和第 5 列外侧；棋盘里有 4 块石头。参考路线：水从左上角流进来，先用两根弯管拐下到第 2 行，在第 2 行第 3 列的固定弯管处往下拐（开局它朝右、朝下，点一下转成朝左、朝下），流到第 4 行第 3 列用三通管分成左右两路；左路拐下去找左边的小鳄鱼，右路到第 4 行第 5 列的固定弯管往下拐（开局它朝上、朝右，点两下转成朝左、朝下）去找右边的小鳄鱼。三通管拖进来时是 ┬ 形，要点两下转成 ┴ 形（上面进水、左右出水）。托盘里的直管、弯管、三通管都不限量。水路必须经过两根固定弯管才会放水；没用上的弯管会抖一抖提醒。'
     }
   },
   {
@@ -479,17 +486,19 @@ const LEVELS = /*LEVELS*/[
       { r: 1, c: 7, type: 'I', rot: 0 }, { r: 2, c: 7, type: 'I', rot: 0 }, { r: 3, c: 7, type: 'I', rot: 0 }, { r: 4, c: 7, type: 'I', rot: 0 },
       { r: 5, c: 7, type: 'I', rot: 0 }, { r: 6, c: 7, type: 'I', rot: 0 }, { r: 7, c: 7, type: 'I', rot: 0 }
     ],
-    goal: '自己放障碍物和残留管，设计水路，让两只小鳄鱼都洗上澡！',
+    goal: '第一步：放障碍物和残留管设计关卡，设计好了点“确定”',
+    goal2: '第二步：用水管接水路，让两只小鳄鱼都洗上澡！',
     win: '你设计的水路接通啦！',
     intro: {
       title: '第四关 · 设计水路',
       lines: [
-        ['rock', '把障碍物拖到格子里：放下就钉住了，拖不走，想好再放'],
-        ['Lf', '残留管放下就钉住了：不能换位置，只能点着转，水一定要经过它'],
-        ['Tflow', '用直管、弯管接水路，用三通管把水分成两路'],
+        ['rock', '第一步：把障碍物、残留管拖到格子里设计关卡（这时还不能放水管）'],
+        ['ok', '设计好了点“确定”：障碍物和残留管就钉住了，不能再加，也不能挪'],
+        ['Tflow', '第二步：用直管、弯管接水路，用三通管把水分成两路'],
+        ['Lf', '残留管只能点着转，水一定要经过它'],
         ['croc2', '两只小鳄鱼都洗上澡，才算接通']
       ],
-      teacher: '8×8 共 64 格。水龙头在左边框第 1 行外侧，两个花洒在下边框靠右外侧（第 6 列和第 8 列下面）。这一关没有固定答案，由孩子自己设计水路图：工具箱里有直管、弯管、三通管、障碍物（石头）和残留管（带螺丝的弯管），都不限量。孩子先决定在哪里放石头、放几根残留管，再用水管把水接过去，中途用三通管把水分成两路，两只小鳄鱼都洗上澡才算接通。规则：障碍物和残留管一放下就钉住了，都拖不走、也拿不掉：石头上不能放水管；残留管只能点着转，水路必须经过每一根残留管才会放水（绕开时没用上的残留管会抖一抖提醒）。可以先让孩子说说：三通管放在哪里，水才能同时流到两只小鳄鱼那里？这一关没有“提示”按钮；“重来”会清空整张棋盘（包括石头和残留管），石头或残留管放错了就点它重新设计。玩法建议：两人一组，一个孩子放石头和残留管“出题”，另一个孩子接水管。'
+      teacher: '8×8 共 64 格。水龙头在左边框第 1 行外侧，两个花洒在下边框靠右外侧（第 6 列和第 8 列下面）。这一关没有固定答案，由孩子自己设计水路图：工具箱里有直管、弯管、三通管、障碍物（石头）和残留管（带螺丝的弯管），都不限量。分两步：第一步“设计关卡”，只能放障碍物和残留管（托盘里的水管是灰的，拿不了），放好的障碍物和残留管还能拖到别的格子、拖出棋盘拿走，残留管也能点着转方向；设计好了点绿色的“确定”。第二步“接水路”，障碍物和残留管就钉住了，不能再加、也不能挪（残留管还能转），托盘里的直管、弯管、三通管变亮，孩子用它们把水接过去，中途用三通管把水分成两路，两只小鳄鱼都洗上澡才算接通。规则：石头上不能放水管；水路必须经过每一根残留管才会放水（绕开时没用上的残留管会抖一抖提醒）。可以先让孩子说说：三通管放在哪里，水才能同时流到两只小鳄鱼那里？这一关没有“提示”按钮；“重来”会清空整张棋盘（包括石头和残留管），回到第一步重新设计。玩法建议：两人一组，一个孩子放石头和残留管“出题”，另一个孩子接水管。'
     }
   }
 ]/*END_LEVELS*/;
@@ -609,6 +618,7 @@ function icon(n) {
     case 'rock': return sv(rockArt());
     case 'tap': return sv(`<g transform="translate(50 54)">${turnArrow('#FF8A1F')}</g>`);
     case 'star': return starSvg;
+    case 'ok': return sv('<circle cx="50" cy="50" r="42" fill="#36B36A"/><path d="M29 52l14 14L72 36" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>');
     case 'drop': return sv('<path d="M50 10C50 10 20 46 20 64a30 30 0 0 0 60 0C80 46 50 10 50 10Z" fill="#2F8DFF" stroke="#0E63B8" stroke-width="5"/><path d="M36 62a14 14 0 0 0 10 16" fill="none" stroke="#CFE8FF" stroke-width="6" stroke-linecap="round"/>');
     case 'Tflow': return sv(`<g transform="rotate(180 50 50)">${pieceArt('T', false)}</g><g stroke="#2F8DFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M50 -34V-8M40 -18L50 -8L60 -18"/><path d="M-6 50H-34M-24 40L-34 50L-24 60"/><path d="M106 50H134M124 40L134 50L124 60"/></g>`, '-42 -42 184 150', 'wide');
     case 'croc2': return sv(`<g transform="translate(46 18) scale(.42)">${crocArt(CROCS[0])}</g><g transform="translate(122 18) scale(.42)">${crocArt(CROCS[1])}</g>`, '0 0 168 82', 'wide');
@@ -624,6 +634,7 @@ const ICON = {
   left: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M20 6L10 16l10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   right: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 6l10 10-10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   zoom: '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="14" cy="14" r="8" fill="#fff" stroke="#2D6491" stroke-width="3.4"/><path d="M20 20l6 6" stroke="#2D6491" stroke-width="4" stroke-linecap="round"/></svg>',
+  ok: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 17l6 6L25 9" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   reset: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 11a10 10 0 1 1-1.5 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 5v8h8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 
@@ -639,7 +650,7 @@ let muted = store.get('muted', false);
 
 function loadLevel(i, restore) {
   L = LEVELS[i];
-  S = { lv: i, cells: new Map(), rocks: new Set(L.rocks.map(([r, c]) => key(r, c))), busy: false, sel: null };
+  S = { lv: i, cells: new Map(), rocks: new Set(L.rocks.map(([r, c]) => key(r, c))), busy: false, sel: null, phase: (restore && restore.phase) || 'design' };
   for (const f of L.fixed) S.cells.set(key(f.r, f.c), { t: f.type, rot: f.rot, ang: f.rot * 90, fixed: true });
   if (restore && Array.isArray(restore.cells)) {
     S.cells.clear();
@@ -648,9 +659,7 @@ function loadLevel(i, restore) {
   if (restore && Array.isArray(restore.rocks)) S.rocks = new Set(restore.rocks.filter(k => !S.cells.has(k)));
   closeModal(); lastUsed = null; clearTimeout(autoTimer);
   buildBoard(); renderPieces(); renderTray(); renderTabs(); renderStars(); busyUI(false);
-  $('#goalText').textContent = L.goal;
-  $('#hintBtn').hidden = !!L.design; // 设计关没有固定答案，不显示“提示”
-  $('.actions').classList.toggle('one', !!L.design);
+  phaseUI();
   $('.play').classList.toggle('wide', L.pieces.length >= 5);
   $('.starcard').hidden = !L.stars; // 第二～四关孩子一次性操作，不需要星星卡片和记录
   $('.rail').classList.toggle('solo', !L.stars);
@@ -720,11 +729,13 @@ function renderTray() {
   $('#tray').classList.toggle('n3', L.pieces.length === 3);
   $('#tray').classList.toggle('n5', L.pieces.length >= 5);
   const isNew = t => [].concat(L.newPiece || []).includes(t);
-  $('#tray').innerHTML = L.pieces.map(t => { const u = t === 'R' ? ['已放', '块'] : ['已用', '根']; return `<button class="tray-item ${S.sel === t ? 'sel' : ''}" data-t="${t}" aria-label="${NAMES[t]}，想用几个拿几个，${u[0]} ${n[t] || 0} ${u[1]}">${isNew(t) ? '<i class="new">新</i>' : ''}<svg viewBox="-6 -6 112 112" aria-hidden="true">${partArt(t)}</svg><span>${NAMES[t]}</span><span class="used">${u[0]} <b${bump(lastUsed && (lastUsed.n[t] || 0), n[t] || 0)}>${n[t] || 0}</b> ${u[1]}</span></button>`; }).join('') +
+  $('#tray').innerHTML = L.pieces.map(t => { const u = t === 'R' ? ['已放', '块'] : ['已用', '根']; return `<button class="tray-item ${S.sel === t ? 'sel' : ''}${trayActive(t) ? '' : ' off'}" data-t="${t}"${trayActive(t) ? '' : ' aria-disabled="true"'} aria-label="${NAMES[t]}，想用几个拿几个，${u[0]} ${n[t] || 0} ${u[1]}">${isNew(t) ? '<i class="new">新</i>' : ''}<svg viewBox="-6 -6 112 112" aria-hidden="true">${partArt(t)}</svg><span>${NAMES[t]}</span><span class="used">${u[0]} <b${bump(lastUsed && (lastUsed.n[t] || 0), n[t] || 0)}>${n[t] || 0}</b> ${u[1]}</span></button>`; }).join('') +
     `<div class="usedsum">一共用了 <b${bump(lastUsed && lastUsed.total, total)}>${total}</b> 根水管</div>`;
   lastUsed = { n, total };
+  // 设计阶段放了东西以后，“确定”按钮轻轻跳动，提醒设计好了就点它
+  $('#okBtn').classList.toggle('nudge', designing() && (S.rocks.size + S.cells.size) > 0);
   const lg = [];
-  if (L.design) lg.push(['Lf', '残留管：钉住只能转，水要经过它'], ['rock', '障碍物：放下就钉住，上面不能放水管']);
+  if (L.design) lg.push(['ok', '先放障碍物、残留管，点“确定”后才能放水管'], ['Lf', '残留管：只能转，水要经过它'], ['rock', '障碍物：上面不能放水管']);
   else {
     if (L.fixed.length) lg.push(['Lf', '带螺丝：只能转，水要经过它']);
     if (L.rocks.length) lg.push(['rock', '石头：不能放水管']);
@@ -736,8 +747,27 @@ function renderTabs() {
   $('#tabs').innerHTML = LEVELS.map((l, i) => `<button class="tab ${i === S.lv ? 'cur' : ''}${S.won && i === S.lv + 1 ? ' nudge' : ''}" data-i="${i}" aria-label="第${i + 1}关 ${l.name}${done[i] ? '，已通过' : ''}">${done[i] ? starSvg : ''}<span>第${i + 1}关</span><small>${l.name}</small></button>`).join('');
 }
 
+// 第四关分两步：先“设计关卡”（只能放障碍物和残留管），点“确定”后再“接水路”（只能放水管）
+const designing = () => !!L.design && S.phase === 'design';
+const trayActive = t => !L.design || (designing() ? t === 'R' || t === 'F' : t !== 'R' && t !== 'F');
+function phaseUI() {
+  const des = designing();
+  $('#okBtn').hidden = !des;
+  $('#hintBtn').hidden = !!L.design; // 设计关没有固定答案，不显示“提示”
+  $('.actions').classList.toggle('one', !!L.design && !des);
+  $('#goalText').textContent = L.design && !des ? L.goal2 : L.goal;
+}
+function confirmDesign() {
+  if (S.busy || !designing()) return;
+  unlockAudio(); clearTimeout(autoTimer);
+  S.phase = 'build'; S.sel = null;
+  SFX.star(); phaseUI(); renderTray();
+  // 障碍物和残留管“咚”地一下钉住；托盘里的水管跳一跳：现在可以拿了
+  document.querySelectorAll('[id^="rk-"], #gPieces .pc .wig').forEach(el => { el.classList.remove('pop'); void el.getBBox(); el.classList.add('pop'); });
+  hopTray();
+}
 function busyUI(b) {
-  for (const id of ['#hintBtn', '#resetBtn']) $(id).disabled = b;
+  for (const id of ['#hintBtn', '#resetBtn', '#okBtn']) $(id).disabled = b;
 }
 
 /* ---------- 声音 ---------- */
@@ -784,7 +814,7 @@ function renderMute() { $('#muteBtn').innerHTML = muted ? ICON.mute : ICON.speak
 /* ---------- 提示条 ---------- */
 // 小朋友还不认字，所以不弹文字提示：用声音、抖一抖、跳一跳、红圈圈和高亮来提醒
 function hopTray() {
-  document.querySelectorAll('.tray-item').forEach((b, i) => {
+  document.querySelectorAll('.tray-item:not(.off)').forEach((b, i) => { // 只让这一步能拿的东西跳
     b.classList.remove('hop'); void b.offsetWidth;
     b.style.animationDelay = i * 0.08 + 's'; b.classList.add('hop');
     b.addEventListener('animationend', () => { b.classList.remove('hop'); b.style.animationDelay = ''; }, { once: true });
@@ -804,6 +834,7 @@ function cellScreen(r, c) {
 }
 function wiggle(id) { const el = document.querySelector('#' + id); if (!el) return; el.classList.remove('shake'); void el.getBBox(); el.classList.add('shake'); }
 function pcId(k) { const [r, c] = k.split(','); return `pc-${r}-${c}`; }
+function shakeAt(d) { if (d.src === 'rock') { const [r, c] = d.k.split(','); wiggle(`rk-${r}-${c}`); } else shakePipe(d.k); }
 function shakePipe(k) { const el = document.querySelector('#' + pcId(k) + ' .wig'); if (!el) return; el.classList.remove('shake'); void el.getBBox(); el.classList.add('shake'); }
 
 board.addEventListener('pointerdown', e => {
@@ -812,12 +843,8 @@ board.addEventListener('pointerdown', e => {
   const cell = cellAt(e.clientX, e.clientY);
   if (!cell) return;
   e.preventDefault();
-  if (S.rocks.has(cell.k)) { // 石头（第四关孩子放的障碍物也一样）：放下就钉住，拖不走
-    const [r, c] = cell.k.split(',');
-    document.querySelector(`#rk-${r}-${c}`)?.classList.add('shake');
-    setTimeout(() => document.querySelector(`#rk-${r}-${c}`)?.classList.remove('shake'), 450);
-    SFX.deny(); return;
-  }
+  // 石头：设计阶段能拖走、换地方；其它时候钉住，一拖或一点就抖一抖（和钉住的弯管一样）
+  if (S.rocks.has(cell.k)) { drag = { src: 'rock', k: cell.k, t: 'R', rot: 0, x0: e.clientX, y0: e.clientY, moved: false }; return; }
   const p = S.cells.get(cell.k);
   if (p) { drag = { src: 'cell', k: cell.k, t: p.t, rot: p.rot, fixed: p.fixed, x0: e.clientX, y0: e.clientY, moved: false }; return; }
   if (S.sel) { placeAt(S.sel, 0, cell.k, 'tray'); return; }
@@ -829,6 +856,11 @@ $('#tray').addEventListener('pointerdown', e => {
   if (!b || S.busy || drag) return;
   unlockAudio(); e.preventDefault();
   const t = b.dataset.t;
+  if (!trayActive(t)) { // 第四关：这一步还不能用的东西（灰色的）抖一抖；设计阶段顺便让“确定”按钮跳一跳
+    SFX.deny(); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    if (designing()) { const ok = $('#okBtn'); ok.classList.remove('nudge'); void ok.offsetWidth; ok.classList.add('nudge'); }
+    return;
+  }
   drag = { src: 'tray', t, rot: 0, el: b, x0: e.clientX, y0: e.clientY, moved: false };
 });
 
@@ -836,10 +868,8 @@ window.addEventListener('pointermove', e => {
   if (!drag) return;
   if (!drag.moved) {
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
-    if (drag.src === 'cell' && drag.fixed) {
-      const id = pcId(drag.k); drag = null;
-      const el = document.querySelector('#' + id + ' .wig'); el?.classList.remove('shake'); void el?.getBBox(); el?.classList.add('shake');
-      SFX.deny(); return;
+    if ((drag.src === 'cell' && drag.fixed || drag.src === 'rock') && !designing()) { // 钉住了：拖不走，抖一抖
+      const d = drag; drag = null; shakeAt(d); SFX.deny(); return;
     }
     drag.moved = true; startGhost();
   }
@@ -850,6 +880,7 @@ window.addEventListener('pointerup', e => {
   const d = drag; drag = null;
   if (!d.moved) {
     if (d.src === 'cell') rotateCell(d.k);
+    else if (d.src === 'rock') { if (!designing()) { shakeAt(d); SFX.deny(); } } // 点石头：抖一抖
     else { S.sel = S.sel === d.t ? null : d.t; renderTray(); if (S.sel) SFX.pick(); }
     return;
   }
@@ -862,7 +893,9 @@ function startGhost() {
   ghost = document.createElement('div');
   ghost.className = 'ghost';
   ghost.style.width = ghost.style.height = px + 'px';
-  ghost.innerHTML = `<svg viewBox="-6 -6 112 112"><g transform="rotate(${drag.rot * 90} 50 50)">${partArt(drag.t)}</g></svg>`;
+  ghost.innerHTML = drag.fixed // 设计阶段拖动残留管：影子也画成带螺丝的样子
+    ? `<svg viewBox="-6 -6 112 112"><g transform="rotate(${drag.rot * 90} 50 50)">${pieceArt('L', true)}</g>${badgeArt()}</svg>`
+    : `<svg viewBox="-6 -6 112 112"><g transform="rotate(${drag.rot * 90} 50 50)">${partArt(drag.t)}</g></svg>`;
   document.body.appendChild(ghost);
   const src = srcEl(drag); if (src) src.style.opacity = '.25';
   clearFx(); SFX.pick();
@@ -877,7 +910,11 @@ function moveGhost(x, y) {
   hl.classList.toggle('bad', !ok); hl.style.display = '';
 }
 // 正在被拖的那根水管在棋盘上的元素（拖动时变淡）
-function srcEl(d) { return d.src === 'cell' ? document.getElementById(pcId(d.k)) : null; }
+function srcEl(d) {
+  if (d.src === 'cell') return document.getElementById(pcId(d.k));
+  if (d.src === 'rock') { const [r, c] = d.k.split(','); return document.getElementById(`rk-${r}-${c}`); }
+  return null;
+}
 function removeGhost() { if (ghost) ghost.remove(); ghost = null; hl.style.display = 'none'; }
 function flyBack(d) {
   hl.style.display = 'none';
@@ -897,18 +934,20 @@ function dropGhost(d, x, y) {
     if (cell.k === d.k) { removeGhost(); const el = srcEl(d); if (el) el.style.opacity = ''; return; }
     if (S.rocks.has(cell.k)) { SFX.deny(); wiggle(`rk-${cell.r}-${cell.c}`); flyBack(d); return; } // 格子里已经有石头：石头抖一抖
     if (S.cells.has(cell.k)) { SFX.deny(); shakePipe(cell.k); flyBack(d); return; } // 格子里已经有水管：那根水管抖一抖
-    removeGhost(); placeAt(d.t, d.rot, cell.k, d.src, d.k); return;
+    removeGhost(); placeAt(d.fixed ? 'F' : d.t, d.rot, cell.k, d.src, d.k); return;
   }
-  if (d.src === 'cell') { // 拖出棋盘 = 放回托盘
-    removeGhost(); S.cells.delete(d.k);
+  if (d.src === 'cell' || d.src === 'rock') { // 拖出棋盘 = 放回托盘（石头只有设计阶段才拖得动）
+    removeGhost(); if (d.src === 'cell') S.cells.delete(d.k); else S.rocks.delete(d.k);
     SFX.back(); changed(); return;
   }
   flyBack(d);
 }
 function placeAt(t, rot, k, src, fromK) {
+  if (src === 'tray' && !trayActive(t)) return; // 第四关：这一步还不能放这种东西
   if (src === 'cell') S.cells.delete(fromK);
-  if (t === 'R') S.rocks.add(k); // 障碍物：放下就钉住
-  else if (t === 'F') S.cells.set(k, { t: 'L', rot: 0, ang: 0, fixed: true }); // 残留管：放下就钉住
+  else if (src === 'rock') S.rocks.delete(fromK);
+  if (t === 'R') S.rocks.add(k); // 障碍物
+  else if (t === 'F') S.cells.set(k, { t: 'L', rot, ang: rot * 90, fixed: true }); // 残留管（设计阶段挪位置时保留朝向）
   else S.cells.set(k, { t, rot, ang: rot * 90, fixed: false });
   SFX.place(); changed();
   const [r, c] = k.split(',');
@@ -1031,6 +1070,7 @@ let autoTimer = 0;
 function scheduleAuto() {
   clearTimeout(autoTimer);
   if (!S) return;
+  if (designing()) return; // 第四关还在设计关卡：不放水
   const F = computeFlow(), bypass = F.reachedAll && F.missFixed.length > 0;
   if (!F.ok) S.linked = false; // 水路断开了：下次再接通，又能得一颗星
   if (!bypass) S.bypassCued = false;
@@ -1119,6 +1159,8 @@ function hint() {
 let starLog = store.get('stars', {});
 if (!starLog || typeof starLog !== 'object' || Array.isArray(starLog)) starLog = {};
 const recsOf = lv => (Array.isArray(starLog[lv]) ? starLog[lv] : (starLog[lv] = []));
+// 第一关的进水口从第 2 行挪到了第 1 行：以前存下的记录照原来的位置画，大图里水照样流得通
+if (Array.isArray(starLog[0])) for (const rec of starLog[0]) if (rec && typeof rec === 'object' && !rec.src) rec.src = { r: 1, c: 0, side: 3 };
 const SHELF_MAX = 15;
 const pad2 = n => String(n).padStart(2, '0');
 function fmtTime(t) {
@@ -1143,7 +1185,7 @@ function thumbSvg(lv, rec) {
     const x = c * 10 + 5 + DC[sd] * 5, y = r * 10 + 5 + DR[sd] * 5, x2 = x + DC[sd] * 4, y2 = y + DR[sd] * 4;
     return `<path d="M${x} ${y}L${x2} ${y2}" stroke="#2F8DFF" stroke-width="3" stroke-linecap="round"/>` + (tip ? `<circle cx="${x2 + DC[sd] * 2}" cy="${y2 + DR[sd] * 2}" r="2.6" fill="#6CC24A"/>` : '');
   };
-  const so = Lv.source;
+  const so = rec.src || Lv.source;
   return `<svg class="thumb" viewBox="-8 -8 ${W + 16} ${H + 16}" aria-hidden="true"><rect class="bg" x="-8" y="-8" width="${W + 16}" height="${H + 16}" rx="7"/>${tiles}${rocks}` +
     `<g fill="none" stroke-width="4.6" stroke-linecap="round">${pipes}</g><g fill="none" stroke="#2F8DFF" stroke-width="1.7" stroke-linecap="round">${water}</g>` +
     stub(so.r, so.c, so.side, false) + Lv.sinks.map(k => stub(k.r, k.c, k.side, true)).join('') + `</svg>`;
@@ -1177,7 +1219,7 @@ function renderStars(mode) {
 // 接通一次：记一颗星，星星从小鳄鱼那里飞进卡片，落下时数字加一、新记录滑进来
 function addStar(F) {
   const lv = S.lv, u = usedCounts();
-  recsOf(lv).push({ t: Date.now(), n: u.n, cells: [...S.cells].map(([k, p]) => [k, p.t, p.rot, p.fixed ? 1 : 0]), wet: F.cells.map(w => w.k), ...(L.design ? { rocks: [...S.rocks] } : {}) });
+  recsOf(lv).push({ t: Date.now(), src: { ...L.source }, n: u.n, cells: [...S.cells].map(([k, p]) => [k, p.t, p.rot, p.fixed ? 1 : 0]), wet: F.cells.map(w => w.k), ...(L.design ? { rocks: [...S.rocks] } : {}) });
   if (recsOf(lv).length > 300) recsOf(lv).splice(0, recsOf(lv).length - 300);
   store.set('stars', starLog);
   renderStars('pending');
@@ -1219,6 +1261,10 @@ function fmtTimeLong(t) {
 }
 // 用和游戏一样的画法，把某次记录重新画成一张大图（水在流、小鳄鱼在洗澡）
 function snapSvg(rec) {
+  if (rec.src && L && rec.src.r !== L.source.r) { // 当时的进水口和现在不一样：按当时的位置画
+    const L0 = L; L = { ...L, source: rec.src };
+    try { return snapSvg({ ...rec, src: null }); } finally { L = L0; }
+  }
   const b = boardParts();
   const grid = new Map((rec.cells || []).filter(c => BASE[c[1]]).map(([k, t, rot, fx]) => [k, { t, rot, fixed: !!fx }]));
   const rocks = new Set(rec.rocks || L.rocks.map(([r, c]) => key(r, c)));
@@ -1317,6 +1363,8 @@ $('#modal').addEventListener('click', e => {
 
 /* ---------- 按钮 ---------- */
 $('#hintBtn').innerHTML = ICON.bulb + '提示';
+$('#okBtn').innerHTML = ICON.ok + '确定';
+$('#okBtn').addEventListener('click', confirmDesign);
 $('#resetBtn').innerHTML = ICON.reset + '重来';
 $('#helpBtn').innerHTML = ICON.help;
 $('#hintBtn').addEventListener('click', hint);
@@ -1328,7 +1376,7 @@ renderMute();
 
 /* ---------- 启动（并在页面更新时保住进度） ---------- */
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => S && { lv: S.lv, cells: [...S.cells].map(([k, p]) => [k, p.t, p.rot, p.fixed ? 1 : 0]), ...(L.design ? { rocks: [...S.rocks] } : {}) });
+if (hot && hot.snapshot) hot.snapshot(() => S && { lv: S.lv, cells: [...S.cells].map(([k, p]) => [k, p.t, p.rot, p.fixed ? 1 : 0]), ...(L.design ? { rocks: [...S.rocks], phase: S.phase } : {}) });
 const boot = d => { if (d && d.lv != null && LEVELS[d.lv]) loadLevel(d.lv, d); else loadLevel(0); };
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
 }

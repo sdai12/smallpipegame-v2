@@ -114,7 +114,9 @@ LEVELS.forEach((L, i) => {
     const want = L.solution.find(p => p.r === f.r && p.c === f.c);
     return want ? (want.rot === f.rot ? '已对齐' : '需旋转') : '不在参考路线上';
   });
-  const count = sols ? `解法数=${sols.length}${sols.partial ? '+（太多，只数了一部分）' : ''}` : '自由设计关（孩子自己放石头和残留管）';
+  // 只数了一部分时（棋盘大、进水口在角上，搜索会先钻进很长的弯路），参考答案能接通就至少算 1 种
+  const count = !sols ? '自由设计关（孩子自己放石头和残留管）'
+    : sols.partial ? `解法数=${Math.max(sols.length, ref === 'ok' ? 1 : 0)}+（太多，只数了一部分）` : `解法数=${sols.length}`;
   console.log(`第${i + 1}关 ${L.cols}x${L.rows}: ${count}  参考答案=${ref}  托盘有这种管=${trayOK}  固定管: ${fixedNeedTurn.join(' / ') || '无'}`);
   if (ref !== 'ok' || !trayOK) bad = true; // 参考答案能接通，就说明这关一定有解
 });
