@@ -37,7 +37,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{
-  min-height:100vh;min-height:100dvh;color:var(--ink);overflow-x:clip;
+  min-height:100vh;min-height:100dvh;color:var(--ink);overflow-x:hidden;overflow-x:clip;
   font:16px/1.5 "PingFang SC","Microsoft YaHei","Hiragino Sans GB","Noto Sans SC",system-ui,sans-serif;
   background-color:var(--bg);
   background-image:
@@ -198,9 +198,15 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:60;transform:translate(-50%,-50%) scale(1.1);filter:drop-shadow(0 10px 10px rgba(0,0,0,.28))}
 .ghost svg{display:block;width:100%;height:100%}
 
-.modal{position:fixed;inset:0;background:rgba(8,30,52,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;overflow:hidden}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(8,30,52,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50;overflow:hidden}
 .modal[hidden]{display:none}
 .card{position:relative;background:var(--card);color:var(--ink);border-radius:28px;max-width:580px;width:100%;padding:22px;box-shadow:0 12px 0 rgba(0,0,0,.15);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;animation:popin .3s ease-out}
+.bootfail{display:none}
+html:not(.js) .bootfail,html.boot-fail .bootfail{display:flex;position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;align-items:center;justify-content:center;padding:16px;background:rgba(8,30,52,.6)}
+.bootfail .card{animation:none}
+.bootfail ol{margin:10px 0;padding-left:1.5em;line-height:1.7;font-size:18px}
+.bootfail p{margin:10px 0 0;font-size:17px}
+.bootfail .bootinfo{font-size:13px;opacity:.7}
 .card h2{margin:0;font-size:clamp(26px,4vw,34px);line-height:1.1;font-weight:900}
 .intro-head{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
 .steps{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
@@ -215,7 +221,7 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .teacher[open] summary::before{transform:rotate(90deg)}
 .teacher p{margin:6px 0 4px}
 .card .big{width:100%}
-.confetti-box{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:45}
+.confetti-box{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none;z-index:45}
 .confetti{position:absolute;top:-24px;width:12px;height:18px;border-radius:3px;animation:conf 2.8s ease-in forwards;pointer-events:none}
 
 /* ---- SVG 棋盘 ---- */
@@ -328,8 +334,43 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
 }
 </style>
+<script>
+// 给老平板留的后路（只用最老的写法）：游戏没能启动时，给老师显示一张说明卡，写上是哪种情况、这台平板的系统版本和出错信息
+(function () {
+  var d = document.documentElement, err = '', t0 = new Date().getTime();
+  d.className += ' js';
+  window.onerror = function (m) { if (!err) err = String(m); };
+  function check() {
+    if (window.pipeReady) return;
+    var loading = document.readyState === 'loading';
+    if (loading && new Date().getTime() - t0 < 6000) return; // 还在下载：先等 6 秒
+    if (d.className.indexOf('boot-fail') < 0) d.className += ' boot-fail';
+    var ua = navigator.userAgent, m = ua.match(/OS (\d+)_(\d+)/) || ua.match(/Version\/(\d+)\.(\d+)/);
+    var why = loading ? '网页还没下载完（已等 ' + Math.round((new Date().getTime() - t0) / 1000) + ' 秒），多半是网络慢：看第 1 条'
+      : err ? '游戏出错：' + err : '游戏没有跑起来';
+    var info = why + '。这台平板：' + (m ? '系统约 ' + m[1] + '.' + m[2] : '系统版本未知') + (/MicroMessenger/i.test(ua) ? '，在微信里打开' : '');
+    var el = document.getElementById('bootInfo');
+    if (el) el.textContent = info;
+  }
+  var timer = setInterval(function () { check(); if (window.pipeReady) clearInterval(timer); }, 1000);
+  window.addEventListener('load', function () { setTimeout(check, 600); });
+})();
+</script>
 </head>
 <body>
+<div class="bootfail" role="alert">
+  <div class="card">
+    <h2>游戏没有启动</h2>
+    <p>这台平板没能把游戏跑起来，可以这样试试：</p>
+    <ol>
+      <li>网络慢、网页没下载完：等一会儿，或者点浏览器的刷新按钮重新打开；还不行就换个网络（比如手机热点）</li>
+      <li>在微信里打开的：点右上角“···”，选“在默认浏览器中打开”（用 Safari 打开）</li>
+      <li>Safari 的 JavaScript 被关掉了：打开“设置 → Safari 浏览器 → 高级”，把“JavaScript”打开，再刷新</li>
+      <li>换一台平板，或者用电脑打开</li>
+    </ol>
+    <p class="bootinfo" id="bootInfo">这个浏览器没有运行网页脚本：多半是第 2 条或第 3 条</p>
+  </div>
+</div>
 <div class="app">
   <header>
     <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#FFC93C"/><path d="M50 18C50 18 26 48 26 63a24 24 0 0 0 48 0C74 48 50 18 50 18Z" fill="#2F8DFF" stroke="#0E63B8" stroke-width="5"/><path d="M38 62a12 12 0 0 0 8 13" fill="none" stroke="#CFE8FF" stroke-width="6" stroke-linecap="round"/></svg>
@@ -823,13 +864,14 @@ function hopTray() {
 
 /* ---------- 拖拽、点击、旋转 ---------- */
 let drag = null, ghost = null;
-function svgPoint(cx, cy) { return new DOMPoint(cx, cy).matrixTransform(board.getScreenCTM().inverse()); }
+const mapPt = (m, x, y) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f }); // 老 Safari 没有 DOMPoint，直接算
+function svgPoint(cx, cy) { return mapPt(board.getScreenCTM().inverse(), cx, cy); }
 function cellAt(cx, cy) {
   const p = svgPoint(cx, cy), c = Math.floor(p.x / 100), r = Math.floor(p.y / 100);
   return (r < 0 || c < 0 || r >= L.rows || c >= L.cols) ? null : { r, c, k: key(r, c) };
 }
 function cellScreen(r, c) {
-  const m = board.getScreenCTM(), p = new DOMPoint(c * 100 + 50, r * 100 + 50).matrixTransform(m);
+  const m = board.getScreenCTM(), p = mapPt(m, c * 100 + 50, r * 100 + 50);
   return [p.x, p.y];
 }
 function wiggle(id) { const el = document.querySelector('#' + id); if (!el) return; el.classList.remove('shake'); void el.getBBox(); el.classList.add('shake'); }
@@ -837,7 +879,22 @@ function pcId(k) { const [r, c] = k.split(','); return `pc-${r}-${c}`; }
 function shakeAt(d) { if (d.src === 'rock') { const [r, c] = d.k.split(','); wiggle(`rk-${r}-${c}`); } else shakePipe(d.k); }
 function shakePipe(k) { const el = document.querySelector('#' + pcId(k) + ' .wig'); if (!el) return; el.classList.remove('shake'); void el.getBBox(); el.classList.add('shake'); }
 
-board.addEventListener('pointerdown', e => {
+// 老 iPad（iPadOS 12 及更早）没有 pointer 事件：改听触摸事件（电脑上听鼠标），交给同一套处理
+let lastTouch = 0;
+function onPtr(el, type, fn) {
+  if (window.PointerEvent) { el.addEventListener(type, fn); return; }
+  const touch = { pointerdown: 'touchstart', pointermove: 'touchmove', pointerup: 'touchend', pointercancel: 'touchcancel' }[type];
+  const mouse = { pointerdown: 'mousedown', pointermove: 'mousemove', pointerup: 'mouseup' }[type];
+  el.addEventListener(touch, e => {
+    lastTouch = Date.now();
+    const t = e.changedTouches && e.changedTouches[0]; if (!t) return;
+    if (type === 'pointermove' && drag) e.preventDefault(); // 拖水管时别让页面跟着滚
+    fn({ clientX: t.clientX, clientY: t.clientY, target: e.target, preventDefault: () => e.preventDefault() });
+  }, { passive: false });
+  if (mouse) el.addEventListener(mouse, e => { if (Date.now() - lastTouch > 800) fn(e); }); // 触摸之后浏览器补发的鼠标事件不算
+}
+
+onPtr(board, 'pointerdown', e => {
   if (S.busy || drag) return;
   unlockAudio();
   const cell = cellAt(e.clientX, e.clientY);
@@ -851,7 +908,7 @@ board.addEventListener('pointerdown', e => {
   hopTray(); // 托盘里的东西跳一跳：从这里拿
 });
 
-$('#tray').addEventListener('pointerdown', e => {
+onPtr($('#tray'), 'pointerdown', e => {
   const b = e.target.closest('.tray-item');
   if (!b || S.busy || drag) return;
   unlockAudio(); e.preventDefault();
@@ -864,7 +921,7 @@ $('#tray').addEventListener('pointerdown', e => {
   drag = { src: 'tray', t, rot: 0, el: b, x0: e.clientX, y0: e.clientY, moved: false };
 });
 
-window.addEventListener('pointermove', e => {
+onPtr(window, 'pointermove', e => {
   if (!drag) return;
   if (!drag.moved) {
     if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
@@ -875,7 +932,7 @@ window.addEventListener('pointermove', e => {
   }
   moveGhost(e.clientX, e.clientY);
 });
-window.addEventListener('pointerup', e => {
+onPtr(window, 'pointerup', e => {
   if (!drag) return;
   const d = drag; drag = null;
   if (!d.moved) {
@@ -886,7 +943,7 @@ window.addEventListener('pointerup', e => {
   }
   dropGhost(d, e.clientX, e.clientY);
 });
-window.addEventListener('pointercancel', () => { if (drag && drag.moved) flyBack(drag); drag = null; });
+onPtr(window, 'pointercancel', () => { if (drag && drag.moved) flyBack(drag); drag = null; });
 
 function startGhost() {
   const px = 100 * board.getScreenCTM().a * 1.12;
@@ -951,7 +1008,7 @@ function placeAt(t, rot, k, src, fromK) {
   else S.cells.set(k, { t, rot, ang: rot * 90, fixed: false });
   SFX.place(); changed();
   const [r, c] = k.split(',');
-  const el = t === 'R' ? document.getElementById(`rk-${r}-${c}`) : document.querySelector('#' + pcId(k) + ' .wig'); el?.classList.add('pop');
+  const el = t === 'R' ? document.getElementById(`rk-${r}-${c}`) : document.querySelector('#' + pcId(k) + ' .wig'); if (el) el.classList.add('pop');
 }
 function rotateCell(k) {
   const p = S.cells.get(k); if (!p) return;
@@ -1028,7 +1085,7 @@ function sinkWater(i, ok) {
 function drain(keepRings) {
   board.querySelectorAll('.wat').forEach(g => { g.innerHTML = ''; });
   board.querySelectorAll('.wline').forEach(el => { if (el.getAnimations) el.getAnimations().forEach(a => a.cancel()); el.style.strokeDashoffset = ''; });
-  $('#faucet')?.classList.remove('on');
+  if ($('#faucet')) $('#faucet').classList.remove('on');
   resetValve();
   board.querySelectorAll('.sink').forEach(el => el.classList.remove('on', 'drip', 'happy'));
   if (keepRings) gFx.querySelectorAll('.spurt,.hintg').forEach(el => el.remove());
@@ -1237,6 +1294,7 @@ function addStar(F) {
   const mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 140;
   const fs = document.createElement('div'); fs.className = 'flystar'; fs.innerHTML = starSvg; document.body.appendChild(fs);
   const T = (x, y, sc, rt) => `translate(${x}px,${y}px) translate(-50%,-50%) scale(${sc}) rotate(${rt}deg)`;
+  if (!fs.animate) { fs.remove(); return land(); } // 老 Safari（iPadOS 13.4 以前）不会这种动画：星星直接落进卡片
   const an = fs.animate([
     { transform: T(x0, y0, 0.3, 0), opacity: 0 },
     { transform: T(x0, y0 - 60, 1.7, -20), opacity: 1, offset: 0.25 },
@@ -1379,6 +1437,8 @@ const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => S && { lv: S.lv, cells: [...S.cells].map(([k, p]) => [k, p.t, p.rot, p.fixed ? 1 : 0]), ...(L.design ? { rocks: [...S.rocks], phase: S.phase } : {}) });
 const boot = d => { if (d && d.lv != null && LEVELS[d.lv]) loadLevel(d.lv, d); else loadLevel(0); };
 if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
+window.pipeReady = true; // 游戏脚本跑通了，“游戏没有启动”说明卡就不会出来（网络慢时先弹出来的，也收起来）
+document.documentElement.classList.remove('boot-fail');
 }
 </script>
 </body>
