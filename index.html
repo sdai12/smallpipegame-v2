@@ -98,16 +98,24 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .shelf.big{gap:6px;min-height:50px} /* 星星不多时（第一关 3 次操作）画大一点，一眼看出得了几颗 */
 .shelf.big svg{width:50px;height:50px}
 .starcard[hidden]{display:none}
+.starslot{display:none}
+@media (min-width:1500px) and (orientation:landscape){.app{max-width:1480px}} /* 很宽的白板、大屏：页面放宽一点，三栏都不挤 */
+/* 宽屏第一关：任务栏在上面横着，下面从左到右是 星星卡片 | 棋盘 | 托盘 */
+.stars-left .stage{display:grid;grid-template-columns:minmax(220px,25%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:16px;row-gap:8px;align-self:stretch}
+.stars-left .stage .goal{grid-column:1/-1}
+.stars-left .boardwrap{grid-column:2;grid-row:2}
+.stars-left .starslot{display:block;grid-column:1;grid-row:2;position:relative;min-height:0}
+.stars-left .starslot .starcard{position:absolute;top:0;right:0;bottom:6px;left:0}
 .shelf .more{font-weight:900;font-size:15px;color:var(--muted);background:var(--tile);border-radius:999px;padding:0 8px;margin-left:2px}
 .shelf .land{animation:starland .55s ease-out both}
 .shelf .wait{visibility:hidden}
 .records{list-style:none;margin:0;padding:2px 4px 4px 0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1 1 0;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--hint) transparent}
 .rec{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;align-items:center;background:var(--tile);border:2px solid var(--tileLine);border-radius:16px;padding:5px 10px 5px 5px;flex:none}
 .rec .thumb{width:54px;height:54px;display:block;border-radius:11px}
-.rec .r1{display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:900;font-size:15px;line-height:1.2;white-space:nowrap}
+.rec .r1{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 6px;font-weight:900;font-size:15px;line-height:1.2;white-space:nowrap} /* 卡片窄时，时间换到下一行 */
 .rec .r1 .no{display:flex;align-items:center;gap:3px}
 .rec .r1 svg{width:18px;height:18px;flex:none}
-.rec time{font-size:12.5px;color:var(--muted);font-weight:700}
+.rec time{font-size:12.5px;color:var(--muted);font-weight:700;margin-left:auto}
 .rec .r2{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:3px;font-size:13px;font-weight:800;color:var(--muted)}
 .rec .r2 span{display:flex;align-items:center}
 .rec .r2 svg{width:21px;height:21px;flex:none}
@@ -157,6 +165,17 @@ button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
 .tray.n3 .tray-item .used{font-size:12px}
 .tray.n3 .tray-item .used b{font-size:15px}
 .tray.n3 .tray-item .new{font-size:13px;padding:0 6px}
+/* 横屏时托盘在右边窄栏里：直管、弯管一行，三通管单独一行（横着摆：图在左、字在右） */
+@media (min-width:861px) and (orientation:landscape),(min-width:1101px){
+  .tray.n3{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .tray.n3 .tray-item{padding:8px 4px 6px;font-size:inherit}
+  .tray.n3 .tray-item svg{width:62px;height:62px}
+  .tray.n3 .tray-item .used{font-size:13px}
+  .tray.n3 .tray-item .used b{font-size:17px}
+  .tray.n3 .tray-item .new{font-size:15px;padding:0 8px}
+  .tray.n3 .tray-item[data-t=T]{grid-column:1/-1;display:grid;grid-template-columns:auto auto;column-gap:12px;align-items:center;justify-content:center;text-align:left;padding:6px 4px}
+  .tray.n3 .tray-item[data-t=T] svg{grid-row:1/3;width:56px;height:56px}
+}
 /* 五样东西（第四关）：第一行三种水管，第二行障碍物和残留管（图标在左、字在右），省出高度给星星卡片 */
 .tray.n5{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .tray.n5 .tray-item{grid-column:span 2;padding:5px 2px 4px;font-size:15px}
@@ -319,6 +338,7 @@ html:not(.js) .bootfail,html.boot-fail .bootfail{display:flex;position:fixed;top
   .starcard{flex:none}
   .records{flex:none;max-height:300px}
   .tray,.tray.n3{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .tray.n3 .tray-item[data-t=T]{grid-column:1/-1} /* 手机：直管、弯管一行，三通管单独一行 */
   .tray-item{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center;justify-content:center;padding:6px 4px;text-align:left}
   .tray-item svg{grid-row:1/3;width:46px;height:46px}
   .tray.n5 .tray-item[data-t]{grid-column:span 3}
@@ -399,6 +419,7 @@ html:not(.js) .bootfail,html.boot-fail .bootfail{display:flex;position:fixed;top
           <rect id="hl" width="92" height="92" rx="14" style="display:none"/>
         </svg>
       </div>
+      <div class="starslot"></div>
     </section>
 
     <div class="rail">
@@ -438,7 +459,7 @@ const LEVELS = /*LEVELS*/[
     sinks: [{ r: 3, c: 3, side: 2, croc: 0 }],
     rocks: [],
     fixed: [],
-    pieces: ['I', 'L'],
+    pieces: ['I', 'L', 'T'],
     // 参考路线（“提示”按它引导）：沿第 1 行往右，到头拐一个弯，再一路往下
     solution: [
       { r: 0, c: 0, type: 'I', rot: 1 }, { r: 0, c: 1, type: 'I', rot: 1 }, { r: 0, c: 2, type: 'I', rot: 1 }, { r: 0, c: 3, type: 'L', rot: 2 },
@@ -449,12 +470,12 @@ const LEVELS = /*LEVELS*/[
     intro: {
       title: '第一关 · 拐个弯',
       lines: [
-        ['IL', '把托盘里的直管、弯管拖到格子里'],
+        ['ILT', '把托盘里的直管、弯管、三通管拖到格子里'],
         ['tap', '点一下格子里的水管，它会转个身'],
         ['drop', '接通了，水就会自己流过去'],
         ['star', '每接通一次得一颗星；点“重来”换一种接法再试试']
       ],
-      teacher: '4×4 共 16 格。进水口在左边框第 1 行外侧，出水口在下边框靠右外侧。托盘里的直管、弯管不限量，棋盘上没有钉住的水管，孩子可以自由尝试不同的接法。建议：先师幼一起接一次，弄清接水管的方法；再给孩子 2～3 分钟自己在平板上尝试更多路线（接通后点“重来”就能换一种接法）。每接通一次得一颗星，星星卡片上的 3 个空位正好对应 3 次自主操作，多接通的也会接着记下来。结束后老师点开下面的记录看大图点评：① 进水口和出水口有没有连好；② 水管是不是一根一根接好了、管口都对齐了。'
+      teacher: '4×4 共 16 格。进水口在左边框第 1 行外侧，出水口在下边框靠右外侧。托盘里的直管、弯管、三通管不限量，棋盘上没有钉住的水管，孩子可以自由尝试不同的接法。托盘里也有三通管：这一关只有一只小鳄鱼，三通管多出来的那个口要是没处接，水会漏出去，水就不会流；孩子放了三通管水不流时，可以问问“水会从哪里跑掉？”。（用两个三通管把水分开又合起来，水也能流到小鳄鱼那里。）建议：先师幼一起接一次，弄清接水管的方法；再给孩子 2～3 分钟自己在平板上尝试更多路线（接通后点“重来”就能换一种接法）。每接通一次得一颗星，星星卡片上的 3 个空位正好对应 3 次自主操作，多接通的也会接着记下来。结束后老师点开下面的记录看大图点评：① 进水口和出水口有没有连好；② 水管是不是一根一根接好了、管口都对齐了。'
     }
   },
   {
@@ -463,7 +484,7 @@ const LEVELS = /*LEVELS*/[
     sinks: [{ r: 4, c: 4, side: 2, croc: 0 }],
     rocks: [[2, 2]],
     fixed: [{ r: 1, c: 2, type: 'L', rot: 3 }, { r: 3, c: 1, type: 'L', rot: 3 }],
-    pieces: ['I', 'L'],
+    pieces: ['I', 'L', 'T'],
     solution: [
       { r: 0, c: 0, type: 'I', rot: 1 }, { r: 0, c: 1, type: 'I', rot: 1 }, { r: 0, c: 2, type: 'L', rot: 2 },
       { r: 1, c: 2, type: 'L', rot: 3 }, { r: 1, c: 1, type: 'L', rot: 1 }, { r: 2, c: 1, type: 'I', rot: 0 },
@@ -477,9 +498,9 @@ const LEVELS = /*LEVELS*/[
       lines: [
         ['rock', '石头上不能放水管，要绕过去'],
         ['Lf', '两根钉住的弯管都要用上：一根已经朝对了，另一根要转一转'],
-        ['IL', '水管随便拿，想好路线再放']
+        ['ILT', '水管随便拿，想好路线再放']
       ],
-      teacher: '5×5 共 25 格。进水口在左上角外侧，出水口在右下角外侧；正中心（第 3 行第 3 列）是石头。两根固定弯管放在内圈错开的格子：第 2 行第 3 列的弯管开局就和参考路线一致（左、上两个口）；第 4 行第 2 列的弯管开局朝左、朝上，需要点一下转成朝上、朝右。托盘里的水管不限量。水路必须经过两根固定弯管才会放水；绕开它们接到出水口时，水不会流，没用上的弯管会抖一抖提醒。“提示”按钮按参考路线引导，会用上两根固定弯管。'
+      teacher: '5×5 共 25 格。进水口在左上角外侧，出水口在右下角外侧；正中心（第 3 行第 3 列）是石头。两根固定弯管放在内圈错开的格子：第 2 行第 3 列的弯管开局就和参考路线一致（左、上两个口）；第 4 行第 2 列的弯管开局朝左、朝上，需要点一下转成朝上、朝右。托盘里的水管不限量。托盘里也有三通管：这一关只有一只小鳄鱼，三通管多出来的那个口要是没处接，水会漏出去，水就不会流；孩子放了三通管水不流时，可以问问“水会从哪里跑掉？”。（用两个三通管把水分开又合起来，水也能流到小鳄鱼那里。）水路必须经过两根固定弯管才会放水；绕开它们接到出水口时，水不会流，没用上的弯管会抖一抖提醒。“提示”按钮按参考路线引导，会用上两根固定弯管。'
     }
   },
   {
@@ -489,7 +510,6 @@ const LEVELS = /*LEVELS*/[
     rocks: [[1, 3], [2, 1], [2, 4], [4, 3]],
     fixed: [{ r: 1, c: 2, type: 'L', rot: 1 }, { r: 3, c: 4, type: 'L', rot: 0 }],
     pieces: ['I', 'L', 'T'],
-    newPiece: 'T',
     solution: [
       { r: 0, c: 0, type: 'I', rot: 1 }, { r: 0, c: 1, type: 'L', rot: 2 }, { r: 1, c: 1, type: 'L', rot: 0 }, { r: 1, c: 2, type: 'L', rot: 2 },
       { r: 2, c: 2, type: 'I', rot: 0 }, { r: 3, c: 2, type: 'T', rot: 2 },
@@ -506,7 +526,7 @@ const LEVELS = /*LEVELS*/[
         ['Lf', '两根钉住的弯管都要用上，转对方向水才会流'],
         ['tap', '想一想：三通管哪个口要朝上去接水？']
       ],
-      teacher: '新朋友“三通管”：建议老师先集中出示，让孩子数一数它有几个口，再说一说水从哪个口进、从哪两个口出。6×6 共 36 格，水龙头在左边框第 1 行外侧，两只小鳄鱼在下边框第 2 列和第 5 列外侧；棋盘里有 4 块石头。参考路线：水从左上角流进来，先用两根弯管拐下到第 2 行，在第 2 行第 3 列的固定弯管处往下拐（开局它朝右、朝下，点一下转成朝左、朝下），流到第 4 行第 3 列用三通管分成左右两路；左路拐下去找左边的小鳄鱼，右路到第 4 行第 5 列的固定弯管往下拐（开局它朝上、朝右，点两下转成朝左、朝下）去找右边的小鳄鱼。三通管拖进来时是 ┬ 形，要点两下转成 ┴ 形（上面进水、左右出水）。托盘里的直管、弯管、三通管都不限量。水路必须经过两根固定弯管才会放水；没用上的弯管会抖一抖提醒。'
+      teacher: '三通管前两关的托盘里就有，但只有一只小鳄鱼时用不上；这一关有两只小鳄鱼，它终于派上用场：建议老师先集中出示，让孩子数一数它有几个口，再说一说水从哪个口进、从哪两个口出。6×6 共 36 格，水龙头在左边框第 1 行外侧，两只小鳄鱼在下边框第 2 列和第 5 列外侧；棋盘里有 4 块石头。参考路线：水从左上角流进来，先用两根弯管拐下到第 2 行，在第 2 行第 3 列的固定弯管处往下拐（开局它朝右、朝下，点一下转成朝左、朝下），流到第 4 行第 3 列用三通管分成左右两路；左路拐下去找左边的小鳄鱼，右路到第 4 行第 5 列的固定弯管往下拐（开局它朝上、朝右，点两下转成朝左、朝下）去找右边的小鳄鱼。三通管拖进来时是 ┬ 形，要点两下转成 ┴ 形（上面进水、左右出水）。托盘里的直管、弯管、三通管都不限量。水路必须经过两根固定弯管才会放水；没用上的弯管会抖一抖提醒。'
     }
   },
   {
@@ -655,6 +675,7 @@ function icon(n) {
   switch (n) {
     case 'I': case 'L': case 'T': return sv(pieceArt(n, false));
     case 'IL': return icon('I') + icon('L');
+    case 'ILT': return icon('I') + icon('L') + icon('T');
     case 'Lf': return sv(pieceArt('L', true) + badgeArt());
     case 'rock': return sv(rockArt());
     case 'tap': return sv(`<g transform="translate(50 54)">${turnArrow('#FF8A1F')}</g>`);
@@ -703,7 +724,7 @@ function loadLevel(i, restore) {
   phaseUI();
   $('.play').classList.toggle('wide', L.pieces.length >= 5);
   $('.starcard').hidden = !L.stars; // 第二～四关孩子一次性操作，不需要星星卡片和记录
-  $('.rail').classList.toggle('solo', !L.stars);
+  placeStars();
 }
 
 // 棋盘底板、水龙头、花洒和小鳄鱼：游戏棋盘和“查看记录”的大图共用
@@ -1211,6 +1232,17 @@ function hint() {
     return;
   }
 }
+
+/* ---------- 星星卡片放哪里：横着的宽屏（白板、电脑、横放的平板）放在棋盘左边那块空地上，竖着的平板放在托盘下面 ---------- */
+const wideQ = matchMedia('(orientation: landscape) and (min-width: 1000px)');
+function placeStars() {
+  const sc = $('.starcard'), left = wideQ.matches && !!L.stars;
+  document.body.classList.toggle('stars-left', left);
+  $('.rail').classList.toggle('solo', !L.stars || left);
+  const host = left ? $('.starslot') : $('.rail');
+  if (sc.parentNode !== host) host.appendChild(sc);
+}
+if (wideQ.addListener) wideQ.addListener(() => { if (S) placeStars(); }); // 老 Safari 只认 addListener
 
 /* ---------- 星星和接通记录（每关分开，存在这台设备上） ---------- */
 let starLog = store.get('stars', {});
